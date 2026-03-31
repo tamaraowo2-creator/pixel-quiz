@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>PixelQuiz: Software Masters - 3 Jugadores</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0f1a 0%, #0b1120 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', 'VT323', 'Press Start 2P', monospace;
+            padding: 20px;
+        }
+
+        /* Estilo retro pixelado */
+        .game-wrapper {
+            background: #000000;
+            padding: 20px;
+            border-radius: 28px;
+            box-shadow: 0 25px 40px rgba(0,0,0,0.6), inset 0 1px 3px rgba(255,255,255,0.1);
+            border: 3px solid #4a4670;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            image-rendering: crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: pixelated;
+            box-shadow: 0 0 0 5px #2a2742, 0 0 0 10px #0f0d1c;
+            border-radius: 16px;
+            cursor: pointer;
+        }
+
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 18px;
+            background: #1e1b2c;
+            padding: 10px 18px;
+            border-radius: 50px;
+            border: 1px solid #6a6595;
+        }
+
+        .score-board {
+            display: flex;
+            gap: 20px;
+            background: #0c0922;
+            padding: 6px 18px;
+            border-radius: 40px;
+        }
+
+        .player-score {
+            font-size: 1.3rem;
+            font-weight: bold;
+            font-family: monospace;
+            color: #ffdd88;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .player-score span {
+            color: #aad4ff;
+            font-size: 0.9rem;
+        }
+
+        .turn-indicator {
+            background: #312b4a;
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #f9e45b;
+            letter-spacing: 1px;
+        }
+
+        .restart-btn {
+            background: #854c9e;
+            border: none;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: 1rem;
+            padding: 6px 18px;
+            border-radius: 40px;
+            color: #f9efb2;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #482a5c;
+            transition: 0.07s linear;
+        }
+        .restart-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #482a5c;
+        }
+
+        .question-area {
+            background: #0a0718dd;
+            backdrop-filter: blur(2px);
+            margin-top: 14px;
+            border-radius: 24px;
+            padding: 12px;
+            text-align: center;
+            border: 2px solid #7f78b0;
+        }
+
+        .question-text {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #fef0b5;
+            padding: 6px;
+            background: #221e38;
+            border-radius: 30px;
+            margin-bottom: 12px;
+        }
+
+        .options-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .opt-btn {
+            background: #2c2648;
+            border: 2px solid #5f57a5;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: 0.85rem;
+            padding: 8px 14px;
+            border-radius: 60px;
+            color: #f2e8c0;
+            cursor: pointer;
+            transition: all 0.05s linear;
+            box-shadow: 0 3px 0 #17142e;
+        }
+        .opt-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #17142e;
+        }
+        .opt-btn.disabled-btn, .opt-btn:disabled {
+            opacity: 0.6;
+            transform: none;
+            cursor: not-allowed;
+        }
+
+        .feedback {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            background: #000000aa;
+            display: inline-block;
+            padding: 5px 14px;
+            border-radius: 20px;
+            color: #bbffaa;
+        }
+
+        footer {
+            font-size: 0.7rem;
+            text-align: center;
+            color: #6a6688;
+            margin-top: 14px;
+        }
+
+        @media (max-width: 650px) {
+            .options-grid { gap: 8px; }
+            .opt-btn { font-size: 0.7rem; padding: 5px 10px; }
+            .question-text { font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+<div>
+    <div class="game-wrapper">
+        <canvas id="gameCanvas" width="750" height="280"></canvas>
+        
+        <div class="info-panel">
+            <div class="score-board">
+                <div class="player-score" id="scoreP1"><span>🔴 J1:</span> 0</div>
+                <div class="player-score" id="scoreP2"><span>🟢 J2:</span> 0</div>
+                <div class="player-score" id="scoreP3"><span>🔵 J3:</span> 0</div>
+            </div>
+            <div class="turn-indicator" id="turnDisplay">🎮 TURNO: JUGADOR 1</div>
+            <button class="restart-btn" id="resetQuizBtn">🔄 REINICIAR JUEGO</button>
+        </div>
+        
+        <div class="question-area">
+            <div class="question-text" id="questionText">Cargando pregunta...</div>
+            <div class="options-grid" id="optionsContainer"></div>
+            <div class="feedback" id="feedbackMsg">✨ Responde correctamente para ganar puntos ✨</div>
+        </div>
+        <footer>⚡ PREGUNTAS: SOFTWARE DE PRODUCTIVIDAD · CONSULTA · APRENDIZAJE · ENTRETENIMIENTO ⚡</footer>
+    </div>
+</div>
+
+<script>
+    // ======================= BASE DE DATOS DE PREGUNTAS (PIXEL EDU) =======================
+    const QUESTIONS = [
+        // SOFTWARE DE PRODUCTIVIDAD
+        { text: "¿Qué software se usa principalmente para crear hojas de cálculo y análisis de datos?", 
+          options: ["Microsoft Word", "Microsoft Excel", "PowerPoint", "Access"], 
+          correct: 1, category: "software de productividad", points: 100 },
+        { text: "¿Cuál de estos es un suite ofimática en la nube de Google?", 
+          options: ["Office 365", "Google Workspace (Drive, Docs)", "LibreOffice", "iWork"], 
+          correct: 1, category: "software de productividad", points: 100 },
+        { text: "¿Qué herramienta se usa para crear presentaciones visuales?", 
+          options: ["Photoshop", "PowerPoint / Presentaciones Google", "Excel", "Notepad"], 
+          correct: 1, category: "software de productividad", points: 100 },
+        { text: "¿Cuál es un ejemplo de software de gestión de tareas y productividad personal?", 
+          options: ["Trello", "Spotify", "Minecraft", "Wikipedia"], 
+          correct: 0, category: "software de productividad", points: 120 },
+        
+        // SOFTWARE DE CONSULTA
+        { text: "¿Qué plataforma online es una enciclopedia libre y colaborativa?", 
+          options: ["Britannica", "Wikipedia", "Google Académico", "Yahoo Respuestas"], 
+          correct: 1, category: "software de consulta", points: 100 },
+        { text: "¿Cuál es un software de consulta especializado en mapas y ubicaciones?", 
+          options: ["Google Maps", "Photoshop", "VLC", "Slack"], 
+          correct: 0, category: "software de consulta", points: 100 },
+        { text: "¿Qué servicio permite consultar artículos científicos y académicos?", 
+          options: ["Reddit", "Google Scholar (Académico)", "Netflix", "Zoom"], 
+          correct: 1, category: "software de consulta", points: 120 },
+        { text: "¿Qué software de consulta médica es conocido por su información confiable?", 
+          options: ["MedlinePlus", "Twitter", "Instagram", "TikTok"], 
+          correct: 0, category: "software de consulta", points: 110 },
+        
+        // SOFTWARE DE APRENDIZAJE
+        { text: "¿Qué plataforma ofrece cursos online con certificación de universidades?", 
+          options: ["Coursera", "Steam", "Twitch", "Netflix"], 
+          correct: 0, category: "software de aprendizaje", points: 100 },
+        { text: "¿Cuál es una app popular para aprender idiomas de forma gratuita?", 
+          options: ["Duolingo", "Excel", "PowerPoint", "Photoshop"], 
+          correct: 0, category: "software de aprendizaje", points: 100 },
+        { text: "¿Qué entorno de programación educativo usa bloques visuales?", 
+          options: ["Scratch", "Visual Studio Code", "Unity", "Blender"], 
+          correct: 0, category: "software de aprendizaje", points: 120 },
+        { text: "Khan Academy es un software de:", 
+          options: ["Entretenimiento", "Consulta médica", "Aprendizaje (educativo)", "Edición de video"], 
+          correct: 2, category: "software de aprendizaje", points: 100 },
+        
+        // SOFTWARE DE ENTRETENIMIENTO
+        { text: "¿Qué plataforma de distribución de videojuegos es muy popular en PC?", 
+          options: ["Steam", "Spotify", "Google Drive", "Slack"], 
+          correct: 0, category: "software de entretenimiento", points: 100 },
+        { text: "Netflix, HBO Max y Disney+ son ejemplos de software de:", 
+          options: ["Productividad", "Aprendizaje", "Entretenimiento (streaming)", "Consultoría"], 
+          correct: 2, category: "software de entretenimiento", points: 100 },
+        { text: "¿Qué aplicación se usa principalmente para escuchar música en streaming?", 
+          options: ["Photoshop", "Spotify", "Excel", "Zoom"], 
+          correct: 1, category: "software de entretenimiento", points: 100 },
+        { text: "¿Cuál es un software de entretenimiento enfocado en creación de contenido y streaming?", 
+          options: ["OBS Studio", "Google Docs", "Matlab", "AutoCAD"], 
+          correct: 0, category: "software de entretenimiento", points: 110 }
+    ];
+    
+    // ========== ESTADO DEL JUEGO (3 jugadores) ==========
+    let players = [
+        { id: 0, name: "Jugador 1", color: "#E3554A", score: 0, active: true, avatarX: 80 },
+        { id: 1, name: "Jugador 2", color: "#4DB86A", score: 0, active: true, avatarX: 280 },
+        { id: 2, name: "Jugador 3", color: "#4F9DF5", score: 0, active: true, avatarX: 480 }
+    ];
+    
+    let currentPlayerIndex = 0;          // 0,1,2
+    let currentQuestion = null;
+    let questionLocked = false;           // mientras responde no puede cambiar
+    let roundActive = true;
+    let gameOver = false;
+    let waitingFeedback = false;
+    
+    // Elementos DOM
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    
+    const questionTextEl = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const feedbackMsg = document.getElementById('feedbackMsg');
+    const turnDisplay = document.getElementById('turnDisplay');
+    const scoreP1 = document.getElementById('scoreP1');
+    const scoreP2 = document.getElementById('scoreP2');
+    const scoreP3 = document.getElementById('scoreP3');
+    const resetBtn = document.getElementById('resetQuizBtn');
+    
+    // ========== FUNCIONES DEL JUEGO ==========
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+    
+    // Obtener pregunta aleatoria (sin repetición simple pero puede repetirse, lo hace más dinámico)
+    function getRandomQuestion() {
+        const randomIndex = Math.floor(Math.random() * QUESTIONS.length);
+        return { ...QUESTIONS[randomIndex] };
+    }
+    
+    // Generar nueva pregunta para el jugador actual
+    function loadNewQuestion() {
+        if (gameOver) return;
+        currentQuestion = getRandomQuestion();
+        questionTextEl.innerText = `📟 ${currentQuestion.text}`;
+        // generar botones
+        optionsContainer.innerHTML = '';
+        currentQuestion.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'opt-btn';
+            btn.innerText = `${String.fromCharCode(65+idx)}. ${opt}`;
+            btn.setAttribute('data-opt-index', idx);
+            btn.addEventListener('click', () => handleAnswer(idx));
+            optionsContainer.appendChild(btn);
+        });
+        waitingFeedback = false;
+        feedbackMsg.innerHTML = "🎲 ¡Selecciona una respuesta! 🎲";
+        questionLocked = false;
+    }
+    
+    // Manejar respuesta
+    function handleAnswer(selectedIdx) {
+        if (gameOver) {
+            feedbackMsg.innerHTML = "⚠️ Juego terminado, presiona reiniciar ⚠️";
+            return;
+        }
+        if (questionLocked || waitingFeedback) {
+            feedbackMsg.innerHTML = "⏳ Ya respondiste esta pregunta, pasa al siguiente turno...";
+            return;
+        }
+        if (!players[currentPlayerIndex].active) {
+            // si el jugador está inactivo, pasar turno automáticamente (pero no debería ocurrir)
+            nextTurn();
+            return;
+        }
+        
+        // bloqueamos para evitar doble respuesta
+        questionLocked = true;
+        const isCorrect = (selectedIdx === currentQuestion.correct);
+        const player = players[currentPlayerIndex];
+        
+        if (isCorrect) {
+            const pointsGain = currentQuestion.points;
+            player.score += pointsGain;
+            feedbackMsg.innerHTML = `✅ ¡CORRECTO! +${pointsGain} puntos (${currentQuestion.category.toUpperCase()}) ✅`;
+            // animación extra en canvas
+            updateScoresUI();
+            // Efecto sonoro mental: mostramos feedback
+        } else {
+            const correctAnswerText = currentQuestion.options[currentQuestion.correct];
+            feedbackMsg.innerHTML = `❌ INCORRECTO. La respuesta era: "${correctAnswerText}". ¡Sigue participando! ❌`;
+        }
+        
+        updateScoresUI();
+        
+        // Marcar que ya respondió, luego pasamos al siguiente jugador después de breve pausa
+        waitingFeedback = true;
+        setTimeout(() => {
+            // pasar turno
+            nextTurn();
+            waitingFeedback = false;
+            questionLocked = false;
+            if (!gameOver) {
+                loadNewQuestion();
+            }
+        }, 1800);
+    }
+    
+    // Cambiar al siguiente jugador activo
+    function nextTurn() {
+        if (gameOver) return;
+        let startIndex = currentPlayerIndex;
+        let nextIdx = (currentPlayerIndex + 1) % players.length;
+        // Buscar siguiente jugador activo (todos activos por defecto, pero si alguien tiene score negativo? no, todos activos)
+        while (nextIdx !== startIndex && !players[nextIdx].active) {
+            nextIdx = (nextIdx + 1) % players.length;
+        }
+        currentPlayerIndex = nextIdx;
+        updateTurnDisplay();
+        // Animación canvas
+        drawPixelScene();
+    }
+    
+    function updateTurnDisplay() {
+        turnDisplay.innerHTML = `🎮 TURNO: ${players[currentPlayerIndex].name}  ${getPlayerEmoji(currentPlayerIndex)}`;
+        // Resaltar en canvas el personaje actual
+        drawPixelScene();
+    }
+    
+    function getPlayerEmoji(idx) {
+        if(idx===0) return "🔴";
+        if(idx===1) return "🟢";
+        return "🔵";
+    }
+    
+    function updateScoresUI() {
+        scoreP1.innerHTML = `<span>🔴 J1:</span> ${players[0].score}`;
+        scoreP2.innerHTML = `<span>🟢 J2:</span> ${players[1].score}`;
+        scoreP3.innerHTML = `<span>🔵 J3:</span> ${players[2].score}`;
+        drawPixelScene();
+        
+        // Verificar si alguien alcanza 500 puntos (victoria)
+        for(let i=0; i<players.length; i++) {
+            if(players[i].score >= 500 && !gameOver) {
+                gameOver = true;
+                feedbackMsg.innerHTML = `🏆 ¡VICTORIA! ${players[i].name} ha alcanzado 500 puntos. ¡CAMPEÓN DEL SOFTWARE! 🏆`;
+                questionLocked = true;
+                turnDisplay.innerHTML = "🏁 JUEGO TERMINADO 🏁";
+                disableOptions(true);
+                drawPixelScene();
+                break;
+            }
+        }
+        // Si hay gameOver no permitir más preguntas
+        if(gameOver) {
+            disableOptions(true);
+        }
+    }
+    
+    function disableOptions(disabled) {
+        const btns = document.querySelectorAll('.opt-btn');
+        btns.forEach(btn => {
+            if(disabled) btn.disabled = true;
+            else btn.disabled = false;
+        });
+    }
+    
+    function resetGame() {
+        // resetear puntajes y jugadores
+        players.forEach(p => {
+            p.score = 0;
+            p.active = true;
+        });
+        currentPlayerIndex = 0;
+        gameOver = false;
+        questionLocked = false;
+        waitingFeedback = false;
+        updateScoresUI();
+        updateTurnDisplay();
+        // nueva pregunta
+        currentQuestion = getRandomQuestion();
+        loadNewQuestion();
+        disableOptions(false);
+        feedbackMsg.innerHTML = "✨ ¡JUEGO REINICIADO! Responde y acumula puntos ✨";
+        drawPixelScene();
+    }
+    
+    // ========== CANVAS PIXEL ART: 3 personajes + temática software ==========
+    function drawPixelScene() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        // Fondo pixel grid
+        ctx.fillStyle = "#101624";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        for(let i=0; i<canvas.width; i+=25){
+            ctx.fillStyle = "#19203b";
+            ctx.fillRect(i, 0, 1, canvas.height);
+            ctx.fillRect(0, i%canvas.height, canvas.width, 1);
+        }
+        
+        // Suelo pixel
+        ctx.fillStyle = "#3e3a5c";
+        ctx.fillRect(0, canvas.height-50, canvas.width, 50);
+        ctx.fillStyle = "#5f5a8a";
+        for(let i=0;i<canvas.width+15;i+=20){
+            ctx.fillRect(i, canvas.height-45, 8, 8);
+        }
+        
+        // Dibujar los tres personajes pixelados
+        players.forEach((player, idx) => {
+            let baseX = 70 + idx * 220;
+            let y = canvas.height - 85;
+            if(idx === currentPlayerIndex && !gameOver) {
+                // estrella de turno
+                ctx.fillStyle = "#FFD966";
+                ctx.font = "bold 18px monospace";
+                ctx.fillText("⭐", baseX+15, y-15);
+            }
+            // cuerpo
+            ctx.fillStyle = player.color;
+            ctx.fillRect(baseX, y, 28, 32);
+            // ojos
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(baseX+6, y+8, 6, 6);
+            ctx.fillRect(baseX+16, y+8, 6, 6);
+            ctx.fillStyle = "#010101";
+            ctx.fillRect(baseX+7, y+9, 3, 4);
+            ctx.fillRect(baseX+17, y+9, 3, 4);
+            // boca feliz
+            ctx.fillStyle = "#F7C87A";
+            ctx.fillRect(baseX+9, y+22, 10, 3);
+            // nombre
+            ctx.font = "bold 10px 'Courier New'";
+            ctx.fillStyle = "#f3ecc2";
+            ctx.fillText(player.name, baseX+2, y-6);
+            ctx.fillStyle = "#FFD966";
+            ctx.font = "bold 11px monospace";
+            ctx.fillText(`${player.score} pts`, baseX+4, y-18);
+            
+            // Pequeños iconos de software alrededor
+            ctx.fillStyle = "#b8e1ff";
+            ctx.font = "14px monospace";
+            if(idx===0) ctx.fillText("📁", baseX-12, y+12);
+            if(idx===1) ctx.fillText("🔍", baseX-12, y+20);
+            if(idx===2) ctx.fillText("🎮", baseX-12, y+28);
+        });
+        
+        // Banner categorías
+        ctx.fillStyle = "#0d0b1fcc";
+        ctx.fillRect(10, 8, canvas.width-20, 28);
+        ctx.fillStyle = "#f7e582";
+        ctx.font = "bold 10px monospace";
+        ctx.fillText("PRODUCTIVIDAD 📁 | CONSULTA 🔍 | APRENDIZAJE 📚 | ENTRETENIMIENTO 🎮", 25, 28);
+        
+        // Si gameOver mostrar cartel pixel
+        if(gameOver) {
+            ctx.fillStyle = "#000000aa";
+            ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.fillStyle = "#ffbc6e";
+            ctx.font = "bold 20px monospace";
+            ctx.fillText("GAME OVER - WINNER!", canvas.width/2-110, canvas.height/2);
+            ctx.font = "12px monospace";
+            ctx.fillStyle = "#ffeb99";
+            ctx.fillText("Presiona REINICIAR", canvas.width/2-70, canvas.height/2+35);
+        }
+    }
+    
+    // Eventos y arranque
+    resetBtn.addEventListener('click', () => {
+        resetGame();
+        drawPixelScene();
+    });
+    
+    // Inicializar juego
+    function init() {
+        resetGame();
+        setInterval(() => {
+            if(!gameOver) drawPixelScene();
+            else drawPixelScene();
+        }, 200);
+        drawPixelScene();
+    }
+    
+    init();
+</script>
+</body>
+</html>
